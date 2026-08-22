@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Football Training Tracker</title>
+
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg: #081310;
+  --bg-elev: #0E1C16;
+  --bg-elev-2: #13261E;
+  --bg-elev-3: #182E24;
+  --pitch: #35DD7C;
+  --pitch-deep: #17A354;
+  --pitch-dim: #1E5A3A;
+  --line: #EAF3EE;
+  --line-dim: rgba(234,243,238,0.58);
+  --muted: #7E9A8C;
+  --muted-dim: #4E6459;
+  --amber: #FFB020;
+  --red: #FF6B6B;
+  --border: rgba(234,243,238,0.09);
+  --border-strong: rgba(234,243,238,0.16);
+  --font-display: 'Segoe UI Semibold', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow-card: 0 8px 24px rgba(0,0,0,0.35);
+  --nav-h: 64px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: radial-gradient(ellipse 120% 80% at 50% -10%, #0E241A 0%, var(--bg) 55%);
+  color: var(--line);
+  font-family: var(--font-body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y: none;
+}
+h1,h2,h3,h4{font-family:var(--font-display); font-weight:800; letter-spacing:-0.01em; margin:0;}
+p{margin:0;}
+button{font-family:var(--font-body); cursor:pointer;}
+input,select,textarea{font-family:var(--font-body);}
+a{color:inherit;}
+::selection{background:var(--pitch); color:#04120A;}
+:focus-visible{outline:2px solid var(--pitch); outline-offset:2px; border-radius:4px;}
+@media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
+
+.mono{font-family:var(--font-mono);}
+.scoreboard-num{font-family:var(--font-mono); font-weight:700; text-shadow:0 0 18px rgba(53,221,124,0.35);}
+
+/* ============ LAYOUT SHELL ============ */
+#app{display:flex; min-height:100vh;}
+.sidebar{
+  width:220px; flex-shrink:0; background:var(--bg-elev); border-right:1px solid var(--border);
+  padding:22px 14px; display:flex; flex-direction:column; gap:6px; position:sticky; top:0; height:100vh;
+}
+.brand{display:flex; align-items:center; gap:10px; padding:6px 10px 22px 10px;}
+.brand-badge{
+  width:38px; height:38px; border-radius:10px; background:linear-gradient(145deg, var(--pitch), var(--pitch-deep));
+  display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 14px rgba(53,221,124,0.35);
+  flex-shrink:0;
+}
+.brand-name{font-family:var(--font-display); font-weight:700; font-size:16px; line-height:1.15; color:var(--line);}
+.brand-name small{display:block; font-family:var(--font-body); font-weight:500; font-size:10.5px; color:var(--muted); letter-spacing:0.14em; text-transform:uppercase;}
+
+.nav-item{
+  display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:var(--radius-sm);
+  color:var(--muted); background:none; border:none; font-size:14.5px; font-weight:600; text-align:left; width:100%;
+  transition:background .15s ease, color .15s ease;
+}
+.nav-item .ico{font-size:18px; width:22px; text-align:center;}
+.nav-item:hover{background:var(--bg-elev-2); color:var(--line);}
+.nav-item.active{background:linear-gradient(90deg, rgba(53,221,124,0.16), rgba(53,221,124,0.02)); color:var(--pitch); box-shadow:inset 3px 0 0 var(--pitch);}
+.sidebar-foot{margin-top:auto; padding:10px; font-size:11px; color:var(--muted-dim); border-top:1px solid var(--border); padding-top:14px;}
+
+.main{flex:1; min-width:0; padding-bottom:calc(var(--nav-h) + 24px);}
+.topbar{
+  display:none; align-items:center; justify-content:space-between; padding:14px 18px; position:sticky; top:0; z-index:20;
+  background:rgba(8,19,16,0.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--border);
+}
+.topbar .brand{padding:0;}
+.page{padding:22px 28px 40px 28px; max-width:1180px;}
+
+.bottom-nav{
+  display:none; position:fixed; bottom:0; left:0; right:0; height:var(--nav-h); background:rgba(10,22,17,0.92);
+  backdrop-filter:blur(14px); border-top:1px solid var(--border); z-index:30; padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-nav-inner{display:flex; height:64px; align-items:stretch;}
+.bnav-item{
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  background:none; border:none; color:var(--muted); font-size:10.5px; font-weight:600;
+}
+.bnav-item .ico{font-size:19px;}
+.bnav-item.active{color:var(--pitch);}
+
+@media (max-width: 860px){
+  .sidebar{display:none;}
+  .topbar{display:flex;}
+  .bottom-nav{display:block;}
+  .page{padding:16px 14px 24px 14px;}
+}
+
+/* ============ COMPONENTS ============ */
+.hero-band{
+  border-radius:20px; padding:22px 22px 20px 22px; position:relative; overflow:hidden; margin-bottom:22px;
+  background:
+    repeating-linear-gradient(100deg, rgba(255,255,255,0.025) 0 46px, rgba(255,255,255,0) 46px 92px),
+    linear-gradient(135deg, #0E2A1C 0%, #0A1B14 65%, #081310 100%);
+  border:1px solid var(--border);
+}
+.hero-band::after{
+  content:''; position:absolute; right:-60px; top:-60px; width:220px; height:220px; border-radius:50%;
+  border:1.5px solid rgba(53,221,124,0.14); pointer-events:none;
+}
+.hero-band::before{
+  content:''; position:absolute; right:-4px; top:50%; width:2px; height:60%; background:rgba(234,243,238,0.06); transform:translateY(-50%);
+}
+
+.card{
+  background:var(--bg-elev); border:1px solid var(--border); border-radius:var(--radius); padding:18px;
+  box-shadow:var(--shadow-card);
+}
+.card-tight{padding:14px 16px;}
+.grid{display:grid; gap:14px;}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+@media (max-width:760px){ .grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;} }
+
+.stat-card{display:flex; flex-direction:column; gap:6px;}
+.stat-label{font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); font-weight:600;}
+.stat-value{font-size:28px; color:var(--line);}
+.stat-sub{font-size:12px; color:var(--muted-dim);}
+
+.section-head{display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px 0;}
+.section-head h2{font-size:20px;}
+.section-head .hint{font-size:12.5px; color:var(--muted);}
+.pitch-divider{height:1px; background:linear-gradient(90deg, transparent, var(--border-strong) 20%, var(--border-strong) 80%, transparent); position:relative; margin:26px 0;}
+.pitch-divider::after{content:''; position:absolute; left:50%; top:50%; width:9px; height:9px; border-radius:50%; border:1.5px solid var(--border-strong); background:var(--bg); transform:translate(-50%,-50%);}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:11px; border:none;
+  padding:11px 18px; font-weight:700; font-size:14px; font-family:var(--font-body); transition:transform .12s ease, filter .12s ease;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:linear-gradient(135deg, var(--pitch), var(--pitch-deep)); color:#04150C; box-shadow:0 6px 16px rgba(53,221,124,0.28);}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-ghost{background:var(--bg-elev-2); color:var(--line); border:1px solid var(--border-strong);}
+.btn-ghost:hover{background:var(--bg-elev-3);}
+.btn-danger{background:rgba(255,107,107,0.12); color:var(--red); border:1px solid rgba(255,107,107,0.3);}
+.btn-block{width:100%;}
+.btn-sm{padding:7px 12px; font-size:12.5px; border-radius:9px;}
+.btn:disabled{opacity:0.45; cursor:not-allowed;}
+
+.quick-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+
+.progress-track{height:9px; border-radius:6px; background:var(--bg-elev-2); overflow:hidden; border:1px solid var(--border);}
+.progress-fill{height:100%; background:linear-gradient(90deg, var(--pitch-deep), var(--pitch)); border-radius:6px; transition:width .5s cubic-bezier(.2,.8,.2,1);}
+.progress-fill.amber{background:linear-gradient(90deg,#c98514, var(--amber));}
+
+.badge{display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:99px; font-size:11.5px; font-weight:700; background:var(--bg-elev-2); border:1px solid var(--border-strong); color:var(--muted);}
+.badge.on{color:#04150C; background:linear-gradient(135deg,var(--pitch),var(--pitch-deep)); border:none;}
+.badge.amber{color:#2b1c00; background:linear-gradient(135deg,#ffd479,var(--amber)); border:none;}
+
+.category-card{display:flex; flex-direction:column; gap:10px; cursor:pointer; border:1px solid var(--border); transition:border-color .15s ease, transform .15s ease;}
+.category-card:hover{border-color:var(--border-strong); transform:translateY(-2px);}
+.category-card .cat-top{display:flex; align-items:center; justify-content:space-between;}
+.cat-icon{font-size:26px;}
+.cat-score{font-size:20px;}
+.cat-name{font-weight:700; font-size:14.5px;}
+
+.empty-state{display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:38px 18px; color:var(--muted);}
+.empty-state .emoji{font-size:34px;}
+.empty-state h3{font-size:15px; color:var(--line);}
+.empty-state p{font-size:13px; max-width:320px; color:var(--muted);}
+
+.list-row{display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);}
+.list-row:last-child{border-bottom:none;}
+.list-row .ic{width:36px; height:36px; border-radius:9px; background:var(--bg-elev-2); display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;}
+
+/* modal */
+.overlay{position:fixed; inset:0; background:rgba(5,10,8,0.68); backdrop-filter:blur(3px); z-index:100; display:flex; align-items:flex-end; justify-content:center;}
+@media (min-width:640px){ .overlay{align-items:center;} }
+.modal{
+  background:var(--bg-elev); border:1px solid var(--border-strong); border-radius:20px 20px 0 0; width:100%; max-width:520px;
+  max-height:90vh; overflow-y:auto; padding:22px; box-shadow:0 -10px 40px rgba(0,0,0,0.5); animation:slideUp .22s ease;
+}
+@media (min-width:640px){ .modal{border-radius:20px; animation:popIn .18s ease;} }
+@keyframes slideUp{from{transform:translateY(24px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+@keyframes popIn{from{transform:scale(.97); opacity:0;} to{transform:scale(1); opacity:1;}}
+.modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.modal-head h3{font-size:19px;}
+.modal-close{background:var(--bg-elev-2); border:1px solid var(--border); color:var(--muted); width:32px; height:32px; border-radius:9px; font-size:15px;}
+
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.06em;}
+.field input[type=text], .field input[type=number], .field input[type=date], .field input[type=time], .field select, .field textarea{
+  width:100%; background:var(--bg-elev-2); border:1px solid var(--border-strong); color:var(--line); padding:10px 12px; border-radius:10px; font-size:14px;
+}
+.field textarea{resize:vertical; min-height:64px;}
+.field .err{color:var(--red); font-size:11.5px; margin-top:5px; display:none;}
+.field.invalid input, .field.invalid select, .field.invalid textarea{border-color:var(--red);}
+.field.invalid .err{display:block;}
+.seg{display:flex; gap:8px; flex-wrap:wrap;}
+.seg-btn{flex:1; min-width:70px; padding:9px 8px; border-radius:9px; border:1px solid var(--border-strong); background:var(--bg-elev-2); color:var(--muted); font-weight:600; font-size:13px;}
+.seg-btn.sel{background:linear-gradient(135deg,var(--pitch),var(--pitch-deep)); color:#04150C; border-color:transparent;}
+.chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+.chip{display:flex; align-items:center; gap:6px; background:var(--bg-elev-3); border:1px solid var(--border-strong); padding:5px 10px 5px 12px; border-radius:99px; font-size:12.5px;}
+.chip button{background:none; border:none; color:var(--muted); font-size:13px;}
+.star-row{display:flex; gap:6px; font-size:26px;}
+.star-row button{background:none; border:none; color:var(--border-strong); padding:0; line-height:1;}
+.star-row button.on{color:var(--amber);}
+
+.cat-grid-select{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+@media (max-width:480px){.cat-grid-select{grid-template-columns:repeat(3,1fr);}}
+.cat-pick{display:flex; flex-direction:column; align-items:center; gap:5px; padding:10px 4px; border-radius:11px; border:1px solid var(--border-strong); background:var(--bg-elev-2); font-size:11px; color:var(--muted); font-weight:600;}
+.cat-pick .ic{font-size:20px;}
+.cat-pick.sel{border-color:var(--pitch); background:rgba(53,221,124,0.12); color:var(--line);}
+
+/* toast */
+#toast-wrap{position:fixed; z-index:200; bottom:calc(var(--nav-h) + 16px); left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;}
+@media (min-width:860px){ #toast-wrap{bottom:20px;} }
+.toast{
+  pointer-events:auto; background:var(--bg-elev-3); border:1px solid var(--border-strong); color:var(--line); padding:11px 18px;
+  border-radius:11px; font-size:13.5px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.4); display:flex; align-items:center; gap:8px;
+  animation:toastIn .2s ease;
+}
+.toast.success{border-color:rgba(53,221,124,0.4);}
+.toast.success .dot{color:var(--pitch);}
+@keyframes toastIn{from{transform:translateY(10px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+
+/* calendar */
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.cal-dow{text-align:center; font-size:10.5px; color:var(--muted-dim); font-weight:700; text-transform:uppercase; padding-bottom:4px;}
+.cal-cell{aspect-ratio:1; border-radius:9px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:var(--bg-elev-2); border:1px solid var(--border); font-size:12.5px; color:var(--muted); position:relative;}
+.cal-cell.empty{background:transparent; border:none;}
+.cal-cell.today{border-color:var(--pitch);}
+.cal-cell.done{background:rgba(53,221,124,0.16); border-color:rgba(53,221,124,0.4); color:var(--line);}
+.cal-cell.rest{background:rgba(126,154,140,0.12); color:var(--muted);}
+.cal-cell.missed{background:rgba(255,107,107,0.08); border-color:rgba(255,107,107,0.3);}
+.cal-dot{width:5px; height:5px; border-radius:50%; background:var(--pitch); position:absolute; bottom:5px;}
+.cal-cell.missed .cal-dot{background:var(--red);}
+.cal-cell.rest .cal-dot{background:var(--muted);}
+.cal-legend{display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:12px; color:var(--muted);}
+.cal-legend span{display:inline-flex; align-items:center; gap:6px;}
+.leg-dot{width:9px; height:9px; border-radius:50%;}
+
+/* tabs */
+.tabbar{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:18px; -ms-overflow-style:none; scrollbar-width:none;}
+.tabbar::-webkit-scrollbar{display:none;}
+.tab-btn{flex-shrink:0; padding:9px 16px; border-radius:99px; background:var(--bg-elev-2); border:1px solid var(--border); color:var(--muted); font-weight:700; font-size:13px;}
+.tab-btn.sel{background:linear-gradient(135deg,var(--pitch),var(--pitch-deep)); color:#04150C; border-color:transparent;}
+
+.ach-card{display:flex; align-items:center; gap:14px; opacity:1; transition:opacity .2s ease;}
+.ach-card.locked{opacity:0.42;}
+.ach-icon{font-size:28px; width:48px; height:48px; border-radius:12px; background:var(--bg-elev-2); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.ach-card.locked .ach-icon{filter:grayscale(1);}
+
+.mini-bar-wrap{display:flex; align-items:flex-end; gap:8px; height:120px; padding-top:10px;}
+.mini-bar-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end;}
+.mini-bar{width:100%; max-width:26px; border-radius:6px 6px 3px 3px; background:linear-gradient(180deg, var(--pitch), var(--pitch-deep)); min-height:3px; transition:height .5s ease;}
+.mini-bar-label{font-size:10.5px; color:var(--muted-dim); font-weight:600;}
+
+.icon-btn{background:var(--bg-elev-2); border:1px solid var(--border-strong); color:var(--line); width:34px; height:34px; border-radius:9px; font-size:15px; display:flex; align-items:center; justify-content:center;}
+
+.timer-display{font-family:var(--font-mono); font-size:52px; font-weight:700; text-align:center; letter-spacing:0.02em; text-shadow:0 0 24px rgba(53,221,124,0.4); margin:6px 0 4px 0;}
+
+.link-btn{background:none; border:none; color:var(--pitch); font-weight:700; font-size:13px; padding:0;}
+.text-muted{color:var(--muted);}
+.avatar-big{width:64px; height:64px; border-radius:16px; background:linear-gradient(145deg,var(--pitch),var(--pitch-deep)); display:flex; align-items:center; justify-content:center; font-size:30px; flex-shrink:0; box-shadow:0 6px 18px rgba(53,221,124,0.3);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast-wrap"></div>
+
+<script>
+/* ================================================================
+   FOOTBALL TRAINING TRACKER
+   Single-file app. Persistence via window.storage (personal, non-shared).
+================================================================ */
+
+/* ---------- Constants ---------- */
+const CATEGORIES = [
+  {key:'shooting', label:'Shooting', icon:'⚽'},
+  {key:'passing', label:'Passing', icon:'🎯'},
+  {key:'speed', label:'Speed', icon:'🏃'},
+  {key:'dribbling', label:'Dribbling', icon:'🦶'},
+  {key:'strength', label:'Strength', icon:'💪'},
+  {key:'endurance', label:'Endurance', icon:'🫁'},
+  {key:'gameiq', label:'Game IQ', icon:'🧠'},
+  {key:'goalkeeping', label:'Goalkeeping', icon:'🧤'},
+];
+const DIFFICULTIES = [
+  {key:'easy', label:'Easy', mult:1.0},
+  {key:'medium', label:'Medium', mult:1.3},
+  {key:'hard', label:'Hard', mult:1.6},
+];
+const ACHIEVEMENTS = [
+  {id:'first_training', icon:'🥉', title:'First Training', desc:'Complete your first session.', check: s => s.sessions.length >= 1},
+  {id:'streak7', icon:'🔥', title:'7-Day Streak', desc:'Train for 7 consecutive days.', check: s => s.meta.streak >= 7},
+  {id:'shooting_master', icon:'⚽', title:'Shooting Master', desc:'Complete 25 shooting sessions.', check: s => s.sessions.filter(x=>x.category==='shooting').length >= 25},
+  {id:'training_machine', icon:'💪', title:'Training Machine', desc:'Complete 50 sessions.', check: s => s.sessions.length >= 50},
+  {id:'elite', icon:'🏆', title:'Elite', desc:'Reach Level 10.', check: s => getLevelInfo(s.meta.totalXp).level >= 10},
+  {id:'goal_getter', icon:'🎯', title:'Goal Getter', desc:'Complete your first goal.', check: s => s.goals.some(g=>g.completed)},
+  {id:'century_club', icon:'⏱️', title:'Century Club', desc:'Log 100 hours of training.', check: s => s.sessions.reduce((a,x)=>a+x.duration,0) >= 6000},
+];
+const RECORD_PRESETS = ['Longest Shooting Distance','Most Goals Scored','Fastest Sprint (30m)','Best Juggling Record'];
+const POSITIONS = ['Goalkeeper','Centre-Back','Full-Back','Defensive Midfielder','Central Midfielder','Attacking Midfielder','Winger','Striker'];
+const NAV_ITEMS = [
+  {key:'dashboard', label:'Dashboard', icon:'🏠'},
+  {key:'train', label:'Train', icon:'⚽'},
+  {key:'progress', label:'Progress', icon:'📈'},
+  {key:'goals', label:'Goals', icon:'🎯'},
+  {key:'profile', label:'Profile', icon:'👤'},
+];
+
+/* ---------- State ---------- */
+let state = {
+  profile: {name:'', position:'Striker', foot:'Right', avatar:'⚽'},
+  sessions: [], // {id,date,category,duration,difficulty,exercises[],rating,notes,xp}
+  goals: [], // {id,title,type('total'|'weekly'|'category'),target,category,createdAt,completed}
+  records: [], // {id,label,value,unit,date}
+  reminders: [], // {id,category,date,time,repeat}
+  meta: {totalXp:0, streak:0, bestStreak:0, lastTrainingDate:null, restDays:[], unlockedAchievements:[]},
+};
+let page = 'dashboard';
+let progressTab = 'overview';
+let calMonth = new Date().getMonth();
+let calYear = new Date().getFullYear();
+let storageReady = false;
+
+/* ---------- Storage helpers ---------- */
+async function loadKey(key, fallback){
+  try{
+    const res = await window.storage.get(key, false);
+    if(res && res.value){ return JSON.parse(res.value); }
+    return fallback;
+  }catch(e){ return fallback; }
+}
+async function saveKey(key, value){
+  try{ await window.storage.set(key, JSON.stringify(value), false); }
+  catch(e){ console.error('storage save failed', key, e); showToast('Could not save data — changes may not persist.', false); }
+}
+async function loadAll(){
+  const [profile, sessions, goals, records, reminders, meta] = await Promise.all([
+    loadKey('ftt:profile', state.profile),
+    loadKey('ftt:sessions', state.sessions),
+    loadKey('ftt:goals', state.goals),
+    loadKey('ftt:records', state.records),
+    loadKey('ftt:reminders', state.reminders),
+    loadKey('ftt:meta', state.meta),
+  ]);
+  state = {profile, sessions, goals, records, reminders, meta:Object.assign({totalXp:0,streak:0,bestStreak:0,lastTrainingDate:null,restDays:[],unlockedAchievements:[]}, meta)};
+  storageReady = true;
+}
+function persist(part){
+  const map = {profile:'ftt:profile', sessions:'ftt:sessions', goals:'ftt:goals', records:'ftt:records', reminders:'ftt:reminders', meta:'ftt:meta'};
+  saveKey(map[part], state[part]);
+}
+
+/* ---------- Utility ---------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return dateToStr(new Date()); }
+function dateToStr(d){ const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function fmtDate(str){ const d = new Date(str+'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'}); }
+function fmtDateShort(str){ const d = new Date(str+'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short', day:'numeric'}); }
+function catInfo(key){ return CATEGORIES.find(c=>c.key===key) || CATEGORIES[0]; }
+function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function escapeHtml(str){ const d=document.createElement('div'); d.textContent = str==null?'':str; return d.innerHTML; }
+
+function getLevelInfo(totalXp){
+  let level = 1, remaining = totalXp, need = 500;
+  while(remaining >= need){
+    remaining -= need;
+    level++;
+    need = 500 + (level-1)*100;
+  }
+  return {level, xpIntoLevel: remaining, xpForNext: need};
+}
+function calcSessionXp(duration, difficultyKey, rating, exerciseCount){
+  const mult = (DIFFICULTIES.find(d=>d.key===difficultyKey)||DIFFICULTIES[0]).mult;
+  return Math.round(duration*2*mult + rating*5 + exerciseCount*2);
+}
+function categoryMinutes(catKey){
+  return state.sessions.filter(s=>s.category===catKey).reduce((a,s)=>a+s.duration,0);
+}
+function categoryScore(catKey){
+  return Math.min(100, Math.round(categoryMinutes(catKey)/300*100));
+}
+function sessionsInLastDays(n){
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-(n-1)); cutoff.setHours(0,0,0,0);
+  return state.sessions.filter(s => new Date(s.date+'T00:00:00') >= cutoff);
+}
+function weeklyXp(){ return sessionsInLastDays(7).reduce((a,s)=>a+s.xp,0); }
+function overallProgress(){
+  const scores = CATEGORIES.map(c=>categoryScore(c.key));
+  return Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+}
+function startOfWeek(d){
+  const dt = new Date(d); const day = dt.getDay(); const diff = (day===0?-6:1-day);
+  dt.setDate(dt.getDate()+diff); dt.setHours(0,0,0,0); return dt;
+}
+function daysTrainedThisWeek(){
+  const sow = startOfWeek(new Date());
+  const set = new Set(state.sessions.filter(s=> new Date(s.date+'T00:00:00') >= sow).map(s=>s.date));
+  return set.size;
+}
+
+/* ---------- Streak recompute (based on full session history) ---------- */
+function recomputeStreak(){
+  const uniqueDates = Array.from(new Set(state.sessions.map(s=>s.date))).sort();
+  if(uniqueDates.length===0){ state.meta.streak = 0; return; }
+  let best=1, cur=1;
+  for(let i=1;i<uniqueDates.length;i++){
+    if(daysBetween(uniqueDates[i-1], uniqueDates[i])===1){ cur++; } else { cur=1; }
+    if(cur>best) best=cur;
+  }
+  // current streak: consecutive run ending today or yesterday
+  const last = uniqueDates[uniqueDates.length-1];
+  const gapFromToday = daysBetween(last, todayStr());
+  let currentStreak = 0;
+  if(gapFromToday <= 1){
+    currentStreak = 1;
+    for(let i=uniqueDates.length-1;i>0;i--){
+      if(daysBetween(uniqueDates[i-1], uniqueDates[i])===1) currentStreak++; else break;
+    }
+  }
+  state.meta.streak = currentStreak;
+  state.meta.bestStreak = Math.max(state.meta.bestStreak||0, best);
+  state.meta.lastTrainingDate = last;
+}
+
+/* ---------- Achievements ---------- */
+function checkAchievements(){
+  const newly = [];
+  ACHIEVEMENTS.forEach(a=>{
+    const already = state.meta.unlockedAchievements.includes(a.id);
+    if(!already && a.check(state)){
+      state.meta.unlockedAchievements.push(a.id);
+      newly.push(a);
+    }
+  });
+  if(newly.length){
+    persist('meta');
+    newly.forEach(a=> showToast(`Achievement unlocked: ${a.icon} ${a.title}`, true));
+  }
+  return newly;
+}
+
+/* ---------- Goals progress ---------- */
+function goalCurrent(g){
+  if(g.type==='total'){
+    return g.category==='any' ? state.sessions.length : state.sessions.filter(s=>s.category===g.category).length;
+  }
+  if(g.type==='weekly'){
+    return daysTrainedThisWeek();
+  }
+  if(g.type==='category_score'){
+    return categoryScore(g.category);
+  }
+  return 0;
+}
+function refreshGoals(){
+  let changed = false;
+  state.goals.forEach(g=>{
+    const cur = goalCurrent(g);
+    const done = cur >= g.target;
+    if(done && !g.completed){ g.completed = true; changed = true; showToast(`Goal completed: ${g.title}`, true); }
+  });
+  if(changed) persist('goals');
+}
+
+/* ---------- Toast ---------- */
+function showToast(msg, success){
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast' + (success? ' success':'');
+  el.innerHTML = `<span class="dot">${success? '✓':'•'}</span><span>${escapeHtml(msg)}</span>`;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s ease'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* ---------- Modal management ---------- */
+let modalEl = null;
+function closeModal(){
+  if(modalEl){ modalEl.remove(); modalEl=null; document.removeEventListener('keydown', escHandler); }
+}
+function escHandler(e){ if(e.key==='Escape') closeModal(); }
+function openModal(innerHtml, onMount){
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeModal(); });
+  overlay.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${innerHtml}</div>`;
+  document.body.appendChild(overlay);
+  modalEl = overlay;
+  document.addEventListener('keydown', escHandler);
+  if(onMount) onMount(overlay);
+  const firstInput = overlay.querySelector('input,select,textarea,button');
+  if(firstInput) setTimeout(()=>firstInput.focus(), 30);
+}
+
+/* ================= RENDER ROOT ================= */
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <nav class="sidebar" aria-label="Main navigation">
+      <div class="brand"><div class="brand-badge">⚽</div><div class="brand-name">Training Tracker<small>Football Edition</small></div></div>
+      ${NAV_ITEMS.map(n=>`<button class="nav-item ${page===n.key?'active':''}" data-nav="${n.key}"><span class="ico">${n.icon}</span>${n.label}</button>`).join('')}
+      <div class="sidebar-foot">${state.profile.name? escapeHtml(state.profile.name): 'Player'} · Lvl ${getLevelInfo(state.meta.totalXp).level}</div>
+    </nav>
+    <div class="main">
+      <div class="topbar">
+        <div class="brand"><div class="brand-badge">⚽</div><div class="brand-name">Training Tracker</div></div>
+        <button class="icon-btn" data-nav="profile" aria-label="Profile">${state.profile.avatar||'👤'}</button>
+      </div>
+      <div class="page" id="page-root"></div>
+    </div>
+    <nav class="bottom-nav" aria-label="Main navigation mobile">
+      <div class="bottom-nav-inner">
+        ${NAV_ITEMS.map(n=>`<button class="bnav-item ${page===n.key?'active':''}" data-nav="${n.key}"><span class="ico">${n.icon}</span>${n.label}</button>`).join('')}
+      </div>
+    </nav>
+  `;
+  document.querySelectorAll('[data-nav]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ page = btn.getAttribute('data-nav'); render(); window.scrollTo(0,0); });
+  });
+  renderPage();
+}
+
+function renderPage(){
+  const root = document.getElementById('page-root');
+  if(page==='dashboard') root.innerHTML = renderDashboard();
+  else if(page==='train') root.innerHTML = renderTrain();
+  else if(page==='progress') root.innerHTML = renderProgress();
+  else if(page==='goals') root.innerHTML = renderGoals();
+  else if(page==='profile') root.innerHTML = renderProfile();
+  bindPageEvents();
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const lvl = getLevelInfo(state.meta.totalXp);
+  const name = state.profile.name || 'Player';
+  const todaysReminders = state.reminders.filter(r=>r.date===todayStr());
+  const totalSessions = state.sessions.length;
+  const totalMinutes = state.sessions.reduce((a,s)=>a+s.duration,0);
+  const totalHrs = (totalMinutes/60).toFixed(1);
+
+  return `
+    <div class="hero-band">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+        <div>
+          <div style="font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.08em;">Welcome back</div>
+          <h1 style="font-size:26px; margin-top:2px;">${escapeHtml(name)} ${state.meta.streak>0 ? `<span style="font-size:16px;">🔥 ${state.meta.streak}-day streak</span>`:''}</h1>
+          <div style="margin-top:10px; display:flex; align-items:center; gap:10px;">
+            <span class="badge on">Lvl ${lvl.level}</span>
+            <div style="width:140px;">
+              <div class="progress-track"><div class="progress-fill amber" style="width:${Math.min(100, Math.round(lvl.xpIntoLevel/lvl.xpForNext*100))}%"></div></div>
+            </div>
+            <span class="mono" style="font-size:12px; color:var(--muted);">${lvl.xpIntoLevel} / ${lvl.xpForNext} XP</span>
+          </div>
+        </div>
+        <div class="avatar-big">${state.profile.avatar||'⚽'}</div>
+      </div>
+      <div class="quick-actions">
+        <button class="btn btn-primary" data-action="start-training">▶ Start Training</button>
+        <button class="btn btn-ghost" data-action="add-session">➕ Add Session</button>
+        <button class="btn btn-ghost" data-action="view-progress">📈 View Progress</button>
+      </div>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="card stat-card"><div class="stat-label">Streak</div><div class="stat-value scoreboard-num">${state.meta.streak} 🔥</div><div class="stat-sub">Best: ${state.meta.bestStreak||0} days</div></div>
+      <div class="card stat-card"><div class="stat-label">Total Sessions</div><div class="stat-value scoreboard-num">${totalSessions}</div><div class="stat-sub">${totalHrs} hrs trained</div></div>
+      <div class="card stat-card"><div class="stat-label">Weekly XP</div><div class="stat-value scoreboard-num">${weeklyXp()}</div><div class="stat-sub">Last 7 days</div></div>
+      <div class="card stat-card"><div class="stat-label">Overall Progress</div><div class="stat-value scoreboard-num">${overallProgress()}%</div><div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:${overallProgress()}%"></div></div></div>
+    </div>
+
+    <div class="section-head"><h2>Today's Plan</h2></div>
+    <div class="card">
+      ${todaysReminders.length===0 ? `
+        <div class="empty-state" style="padding:18px;">
+          <div class="emoji">🗓️</div>
+          <h3>No training planned for today</h3>
+          <p>Set a reminder so you never miss a session, or jump straight into training.</p>
+          <button class="btn btn-ghost btn-sm" data-action="add-reminder">Add Reminder</button>
+        </div>` :
+        todaysReminders.map(r=>`
+          <div class="list-row">
+            <div class="ic">${catInfo(r.category).icon}</div>
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:14px;">${catInfo(r.category).label}</div>
+              <div class="text-muted" style="font-size:12px;">${r.time || 'Anytime'} ${r.repeat!=='none' ? '· repeats '+r.repeat : ''}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-action="start-training">Start</button>
+          </div>
+        `).join('')
+      }
+    </div>
+
+    <div class="section-head"><h2>Category Snapshot</h2><span class="hint">Tap a category to train it</span></div>
+    <div class="grid grid-4">
+      ${CATEGORIES.map(c=>`
+        <div class="card category-card card-tight" data-action="quick-category" data-cat="${c.key}">
+          <div class="cat-top"><span class="cat-icon">${c.icon}</span><span class="cat-score mono">${categoryScore(c.key)}%</span></div>
+          <div class="cat-name">${c.label}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${categoryScore(c.key)}%"></div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* ================= TRAIN PAGE ================= */
+function renderTrain(){
+  const recentSessions = [...state.sessions].sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id)).slice(0,6);
+  return `
+    <div class="section-head" style="margin-top:0;"><h2>Train</h2></div>
+    <p class="text-muted" style="font-size:13.5px; margin-bottom:16px;">Pick a category to begin, or log a session you already completed.</p>
+    <div class="cat-grid-select" style="margin-bottom:8px;">
+      ${CATEGORIES.map(c=>`
+        <button class="cat-pick" data-action="quick-category" data-cat="${c.key}">
+          <span class="ic">${c.icon}</span>${c.label}
+        </button>
+      `).join('')}
+    </div>
+    <div class="quick-actions">
+      <button class="btn btn-primary" data-action="start-training">▶ Start Training (Live Timer)</button>
+      <button class="btn btn-ghost" data-action="add-session">➕ Log Past Session</button>
+    </div>
+
+    <div class="section-head"><h2>Recent Sessions</h2></div>
+    <div class="card">
+      ${recentSessions.length===0 ? `
+        <div class="empty-state">
+          <div class="emoji">🏟️</div>
+          <h3>No sessions logged yet</h3>
+          <p>Start your first training session to begin tracking progress.</p>
+          <button class="btn btn-primary btn-sm" data-action="start-training">Start Training</button>
+        </div>` :
+        recentSessions.map(s=>`
+          <div class="list-row">
+            <div class="ic">${catInfo(s.category).icon}</div>
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:14px;">${catInfo(s.category).label} <span class="text-muted" style="font-weight:500; font-size:12px;">· ${s.duration} min · ${s.difficulty}</span></div>
+              <div class="text-muted" style="font-size:12px;">${fmtDateShort(s.date)} ${'★'.repeat(s.rating)}${'☆'.repeat(5-s.rating)} · +${s.xp} XP</div>
+            </div>
+            <button class="icon-btn" data-action="delete-session" data-id="${s.id}" aria-label="Delete session">🗑</button>
+          </div>
+        `).join('')
+      }
+    </div>
+  `;
+}
+
+/* ================= PROGRESS PAGE (with sub tabs: overview, calendar, achievements, records) ================= */
+function renderProgress(){
+  return `
+    <div class="section-head" style="margin-top:0;"><h2>Progress</h2></div>
+    <div class="tabbar">
+      <button class="tab-btn ${progressTab==='overview'?'sel':''}" data-ptab="overview">Overview</button>
+      <button class="tab-btn ${progressTab==='calendar'?'sel':''}" data-ptab="calendar">Calendar</button>
+      <button class="tab-btn ${progressTab==='achievements'?'sel':''}" data-ptab="achievements">Achievements</button>
+      <button class="tab-btn ${progressTab==='records'?'sel':''}" data-ptab="records">Records</button>
+    </div>
+    <div id="progress-tab-content">
+      ${progressTab==='overview' ? renderProgressOverview() : ''}
+      ${progressTab==='calendar' ? renderProgressCalendar() : ''}
+      ${progressTab==='achievements' ? renderProgressAchievements() : ''}
+      ${progressTab==='records' ? renderProgressRecords() : ''}
+    </div>
+  `;
+}
+
+function renderProgressOverview(){
+  const weekSessions = sessionsInLastDays(7);
+  const weekMinutes = weekSessions.reduce((a,s)=>a+s.duration,0);
+  const monthSessions = sessionsInLastDays(30);
+  const monthMinutes = monthSessions.reduce((a,s)=>a+s.duration,0);
+
+  // last 7 days bar data
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = dateToStr(d);
+    const mins = state.sessions.filter(s=>s.date===ds).reduce((a,s)=>a+s.duration,0);
+    days.push({label: d.toLocaleDateString(undefined,{weekday:'narrow'}), mins});
+  }
+  const maxMin = Math.max(1, ...days.map(d=>d.mins));
+
+  if(state.sessions.length===0){
+    return `<div class="card"><div class="empty-state"><div class="emoji">📊</div><h3>No progress data yet</h3><p>Complete a training session to see your stats and charts here.</p><button class="btn btn-primary btn-sm" data-action="start-training">Start Training</button></div></div>`;
+  }
+
+  return `
+    <div class="grid grid-4">
+      <div class="card stat-card"><div class="stat-label">Weekly Time</div><div class="stat-value scoreboard-num">${weekMinutes}<span style="font-size:14px;">min</span></div></div>
+      <div class="card stat-card"><div class="stat-label">Monthly Time</div><div class="stat-value scoreboard-num">${monthMinutes}<span style="font-size:14px;">min</span></div></div>
+      <div class="card stat-card"><div class="stat-label">Sessions (30d)</div><div class="stat-value scoreboard-num">${monthSessions.length}</div></div>
+      <div class="card stat-card"><div class="stat-label">XP (30d)</div><div class="stat-value scoreboard-num">${monthSessions.reduce((a,s)=>a+s.xp,0)}</div></div>
+    </div>
+
+    <div class="section-head"><h2>Last 7 Days</h2></div>
+    <div class="card">
+      <div class="mini-bar-wrap">
+        ${days.map(d=>`
+          <div class="mini-bar-col">
+            <div class="mono" style="font-size:10px; color:var(--muted);">${d.mins||''}</div>
+            <div class="mini-bar" style="height:${Math.max(4, d.mins/maxMin*90)}px;"></div>
+            <div class="mini-bar-label">${d.label}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Category Performance</h2></div>
+    <div class="card">
+      ${CATEGORIES.map(c=>`
+        <div style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;"><span>${c.icon} ${c.label}</span><span class="mono text-muted">${categoryScore(c.key)}%</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${categoryScore(c.key)}%"></div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderProgressCalendar(){
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const first = new Date(calYear, calMonth, 1);
+  const startOffset = (first.getDay()+6)%7; // Monday=0
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const cells = [];
+  for(let i=0;i<startOffset;i++) cells.push(null);
+  for(let d=1; d<=daysInMonth; d++) cells.push(d);
+
+  const sessByDate = {};
+  state.sessions.forEach(s=>{ (sessByDate[s.date] = sessByDate[s.date]||[]).push(s); });
+  const restSet = new Set(state.meta.restDays||[]);
+  const reminderDates = new Set(state.reminders.map(r=>r.date));
+  const today = todayStr();
+
+  return `
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <button class="icon-btn" data-action="cal-prev" aria-label="Previous month">‹</button>
+        <h3>${monthNames[calMonth]} ${calYear}</h3>
+        <button class="icon-btn" data-action="cal-next" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-grid">
+        ${['M','T','W','T','F','S','S'].map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+        ${cells.map(d=>{
+          if(d===null) return `<div class="cal-cell empty"></div>`;
+          const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const has = sessByDate[ds];
+          const isRest = restSet.has(ds);
+          const isPast = ds < today;
+          const wasPlanned = reminderDates.has(ds);
+          const missed = isPast && !has && !isRest && wasPlanned;
+          let cls = 'cal-cell';
+          if(ds===today) cls += ' today';
+          if(has) cls += ' done'; else if(isRest) cls += ' rest'; else if(missed) cls += ' missed';
+          return `<div class="${cls}" data-action="cal-day" data-date="${ds}">${d}${(has||isRest||missed)?'<span class="cal-dot"></span>':''}</div>`;
+        }).join('')}
+      </div>
+      <div class="cal-legend">
+        <span><span class="leg-dot" style="background:var(--pitch);"></span>Training completed</span>
+        <span><span class="leg-dot" style="background:var(--muted);"></span>Rest day</span>
+        <span><span class="leg-dot" style="background:var(--red);"></span>Missed training</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderProgressAchievements(){
+  return `
+    <div class="grid grid-2">
+      ${ACHIEVEMENTS.map(a=>{
+        const unlocked = state.meta.unlockedAchievements.includes(a.id);
+        return `
+        <div class="card ach-card ${unlocked?'':'locked'}">
+          <div class="ach-icon">${a.icon}</div>
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">${a.title}</div>
+            <div class="text-muted" style="font-size:12.5px; margin-top:2px;">${a.desc}</div>
+            ${unlocked ? `<span class="badge on" style="margin-top:6px;">Unlocked</span>` : `<span class="badge" style="margin-top:6px;">Locked</span>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderProgressRecords(){
+  const autoRecord = {label:'Most Consecutive Training Days', value: state.meta.bestStreak||0, unit:'days', auto:true};
+  return `
+    <div class="section-head" style="margin-top:0;"><h2 style="font-size:16px;">Personal Records</h2><button class="btn btn-primary btn-sm" data-action="add-record">➕ Add Record</button></div>
+    <div class="card">
+      <div class="list-row">
+        <div class="ic">🔥</div>
+        <div style="flex:1;"><div style="font-weight:700; font-size:14px;">${autoRecord.label}</div><div class="text-muted" style="font-size:12px;">Auto-tracked from your streak</div></div>
+        <div class="mono" style="font-weight:700;">${autoRecord.value} ${autoRecord.unit}</div>
+      </div>
+      ${state.records.length===0 ? `
+        <div class="empty-state">
+          <div class="emoji">🏅</div>
+          <h3>No personal records yet</h3>
+          <p>Add your bests — longest shot, fastest sprint, most juggles — to track them over time.</p>
+        </div>` :
+        state.records.map(r=>`
+          <div class="list-row">
+            <div class="ic">🏅</div>
+            <div style="flex:1;"><div style="font-weight:700; font-size:14px;">${escapeHtml(r.label)}</div><div class="text-muted" style="font-size:12px;">${fmtDateShort(r.date)}</div></div>
+            <div class="mono" style="font-weight:700;">${escapeHtml(r.value)} ${escapeHtml(r.unit||'')}</div>
+            <button class="icon-btn" data-action="delete-record" data-id="${r.id}" aria-label="Delete record">🗑</button>
+          </div>
+        `).join('')
+      }
+    </div>
+  `;
+}
+
+/* ================= GOALS PAGE ================= */
+function renderGoals(){
+  refreshGoals();
+  const active = state.goals.filter(g=>!g.completed);
+  const completed = state.goals.filter(g=>g.completed);
+  const goalCard = (g)=>{
+    const cur = goalCurrent(g);
+    const pct = Math.min(100, Math.round(cur/g.target*100));
+    const catLabel = g.category==='any' ? 'Any category' : catInfo(g.category).label;
+    const typeLabel = g.type==='total' ? `${catLabel} sessions` : g.type==='weekly' ? 'Days trained this week' : `${catLabel} score`;
+    return `
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+          <div>
+            <div style="font-weight:700; font-size:15px;">${g.completed?'✅ ':''}${escapeHtml(g.title)}</div>
+            <div class="text-muted" style="font-size:12px; margin-top:2px;">${typeLabel} · Target: ${g.target}${g.type==='category_score'?'%':''}</div>
+          </div>
+          <button class="icon-btn" data-action="delete-goal" data-id="${g.id}" aria-label="Delete goal">🗑</button>
+        </div>
+        <div style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;"><span class="mono">${cur}${g.type==='category_score'?'%':''} / ${g.target}${g.type==='category_score'?'%':''}</span><span class="mono text-muted">${pct}%</span></div>
+          <div class="progress-track"><div class="progress-fill ${g.completed?'':'amber'}" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+    `;
+  };
+  return `
+    <div class="section-head" style="margin-top:0;"><h2>Goals</h2><button class="btn btn-primary btn-sm" data-action="add-goal">➕ New Goal</button></div>
+    ${active.length===0 && completed.length===0 ? `
+      <div class="card"><div class="empty-state">
+        <div class="emoji">🎯</div>
+        <h3>No goals set yet</h3>
+        <p>Create a goal like "Train 5 days this week" or "Improve shooting" to stay motivated.</p>
+        <button class="btn btn-primary btn-sm" data-action="add-goal">Create a Goal</button>
+      </div></div>
+    ` : ''}
+    ${active.length ? `<div class="section-head" style="margin-top:6px;"><h2 style="font-size:15px;">Active</h2></div>${active.map(goalCard).join('')}` : ''}
+    ${completed.length ? `<div class="section-head"><h2 style="font-size:15px;">Completed</h2></div>${completed.map(goalCard).join('')}` : ''}
+  `;
+}
+
+/* ================= PROFILE PAGE ================= */
+function renderProfile(){
+  const lvl = getLevelInfo(state.meta.totalXp);
+  const unlockedCount = state.meta.unlockedAchievements.length;
+  return `
+    <div class="section-head" style="margin-top:0;"><h2>Profile</h2></div>
+    <div class="card" style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <div class="avatar-big" style="width:76px; height:76px; font-size:36px;">${state.profile.avatar||'⚽'}</div>
+      <div style="flex:1; min-width:160px;">
+        <div style="font-size:20px; font-weight:700; font-family:var(--font-display);">${escapeHtml(state.profile.name)||'Unnamed Player'}</div>
+        <div class="text-muted" style="font-size:13px;">${state.profile.position} · ${state.profile.foot}-footed</div>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="badge on">Level ${lvl.level}</span>
+          <span class="badge">${state.sessions.length} sessions</span>
+          <span class="badge">🔥 ${state.meta.streak} streak</span>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-action="edit-profile">Edit Profile</button>
+    </div>
+
+    <div class="grid grid-3" style="margin-top:16px;">
+      <div class="card stat-card"><div class="stat-label">Total XP</div><div class="stat-value scoreboard-num">${state.meta.totalXp}</div></div>
+      <div class="card stat-card"><div class="stat-label">Achievements</div><div class="stat-value scoreboard-num">${unlockedCount}/${ACHIEVEMENTS.length}</div></div>
+      <div class="card stat-card"><div class="stat-label">Best Streak</div><div class="stat-value scoreboard-num">${state.meta.bestStreak||0}</div></div>
+    </div>
+
+    <div class="section-head"><h2 style="font-size:16px;">Reminders</h2><button class="btn btn-primary btn-sm" data-action="add-reminder">➕ Add</button></div>
+    <div class="card">
+      ${state.reminders.length===0 ? `<div class="empty-state" style="padding:16px;"><div class="emoji">⏰</div><p>No reminders set.</p></div>` :
+        [...state.reminders].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`
+          <div class="list-row">
+            <div class="ic">${catInfo(r.category).icon}</div>
+            <div style="flex:1;"><div style="font-weight:700; font-size:14px;">${catInfo(r.category).label}</div><div class="text-muted" style="font-size:12px;">${fmtDateShort(r.date)} ${r.time?('· '+r.time):''} ${r.repeat!=='none'?('· repeats '+r.repeat):''}</div></div>
+            <button class="icon-btn" data-action="delete-reminder" data-id="${r.id}" aria-label="Delete reminder">🗑</button>
+          </div>
+        `).join('')
+      }
+    </div>
+
+    <div class="section-head"><h2 style="font-size:16px;">Achievements</h2></div>
+    <div class="grid grid-2">
+      ${ACHIEVEMENTS.slice(0,4).map(a=>{
+        const unlocked = state.meta.unlockedAchievements.includes(a.id);
+        return `<div class="card ach-card ${unlocked?'':'locked'}"><div class="ach-icon">${a.icon}</div><div><div style="font-weight:700; font-size:13.5px;">${a.title}</div></div></div>`;
+      }).join('')}
+    </div>
+    <div style="text-align:center; margin-top:10px;"><button class="link-btn" data-action="goto-achievements">See all achievements →</button></div>
+  `;
+}
+
+/* ================= EVENT BINDING ================= */
+function bindPageEvents(){
+  document.querySelectorAll('[data-action]').forEach(el=>{
+    el.addEventListener('click', handleAction);
+  });
+  document.querySelectorAll('[data-ptab]').forEach(el=>{
+    el.addEventListener('click', ()=>{ progressTab = el.getAttribute('data-ptab'); renderPage(); });
+  });
+}
+
+function handleAction(e){
+  const el = e.currentTarget;
+  const action = el.getAttribute('data-action');
+  switch(action){
+    case 'start-training': openSessionModal({live:true}); break;
+    case 'add-session': openSessionModal({live:false}); break;
+    case 'view-progress': page='progress'; render(); break;
+    case 'goto-achievements': page='progress'; progressTab='achievements'; render(); break;
+    case 'quick-category': openSessionModal({live:false, category: el.getAttribute('data-cat')}); break;
+    case 'add-reminder': openReminderModal(); break;
+    case 'add-goal': openGoalModal(); break;
+    case 'add-record': openRecordModal(); break;
+    case 'edit-profile': openProfileModal(); break;
+    case 'delete-session': deleteSession(el.getAttribute('data-id')); break;
+    case 'delete-goal': deleteGoal(el.getAttribute('data-id')); break;
+    case 'delete-record': deleteRecord(el.getAttribute('data-id')); break;
+    case 'delete-reminder': deleteReminder(el.getAttribute('data-id')); break;
+    case 'cal-prev': calMonth--; if(calMonth<0){calMonth=11; calYear--;} renderPage(); break;
+    case 'cal-next': calMonth++; if(calMonth>11){calMonth=0; calYear++;} renderPage(); break;
+    case 'cal-day': openDayModal(el.getAttribute('data-date')); break;
+  }
+}
+
+function deleteSession(id){
+  state.sessions = state.sessions.filter(s=>s.id!==id);
+  recomputeStreak();
+  persist('sessions'); persist('meta');
+  showToast('Session deleted', false);
+  renderPage();
+}
+function deleteGoal(id){ state.goals = state.goals.filter(g=>g.id!==id); persist('goals'); renderPage(); showToast('Goal removed', false); }
+function deleteRecord(id){ state.records = state.records.filter(r=>r.id!==id); persist('records'); renderPage(); showToast('Record removed', false); }
+function deleteReminder(id){ state.reminders = state.reminders.filter(r=>r.id!==id); persist('reminders'); renderPage(); showToast('Reminder removed', false); }
+
+/* ================= SESSION MODAL (with optional live timer) ================= */
+function openSessionModal(opts){
+  const live = !!opts.live;
+  let selectedCategory = opts.category || CATEGORIES[0].key;
+  let selectedDifficulty = 'medium';
+  let rating = 3;
+  let exercises = [];
+  let duration = 20;
+  let timerSeconds = 0;
+  let timerRunning = false;
+  let timerInterval = null;
+
+  const html = `
+    <div class="modal-head"><h3>${live ? 'Start Training' : 'Log Session'}</h3><button class="modal-close" data-close>✕</button></div>
+    <form id="session-form" novalidate>
+      <div class="field">
+        <label for="s-cat">Category</label>
+        <div class="cat-grid-select" id="s-cat-grid">
+          ${CATEGORIES.map(c=>`<button type="button" class="cat-pick ${c.key===selectedCategory?'sel':''}" data-catbtn="${c.key}"><span class="ic">${c.icon}</span>${c.label}</button>`).join('')}
+        </div>
+      </div>
+
+      ${live ? `
+        <div class="field">
+          <div class="timer-display mono" id="timer-display">00:00</div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-primary" id="timer-toggle">▶ Start</button>
+            <button type="button" class="btn btn-ghost" id="timer-reset">Reset</button>
+          </div>
+        </div>
+      ` : `
+        <div class="field">
+          <label for="s-duration">Duration (minutes)</label>
+          <input type="number" id="s-duration" min="1" max="600" value="20" />
+          <div class="err">Enter a duration between 1 and 600 minutes.</div>
+        </div>
+      `}
+
+      <div class="field">
+        <label>Difficulty</label>
+        <div class="seg">
+          ${DIFFICULTIES.map(d=>`<button type="button" class="seg-btn ${d.key==='medium'?'sel':''}" data-diffbtn="${d.key}">${d.label}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="s-exercise-input">Exercises Completed</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="s-exercise-input" placeholder="e.g. Cone dribbling" />
+          <button type="button" class="btn btn-ghost btn-sm" id="s-exercise-add">Add</button>
+        </div>
+        <div class="chip-row" id="s-exercise-chips"></div>
+      </div>
+
+      <div class="field">
+        <label>Personal Rating</label>
+        <div class="star-row" id="s-stars">
+          ${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" class="${n<=rating?'on':''}">★</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="s-notes">Notes (optional)</label>
+        <textarea id="s-notes" placeholder="How did it feel? What to improve next time?"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">${live? 'Finish & Save Session' : 'Save Session'}</button>
+    </form>
+  `;
+
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', ()=>{ if(timerInterval) clearInterval(timerInterval); closeModal(); });
+
+    overlay.querySelectorAll('[data-catbtn]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        selectedCategory = b.getAttribute('data-catbtn');
+        overlay.querySelectorAll('[data-catbtn]').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+      });
+    });
+    overlay.querySelectorAll('[data-diffbtn]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        selectedDifficulty = b.getAttribute('data-diffbtn');
+        overlay.querySelectorAll('[data-diffbtn]').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+      });
+    });
+    overlay.querySelectorAll('[data-star]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        rating = parseInt(b.getAttribute('data-star'));
+        overlay.querySelectorAll('[data-star]').forEach(x=> x.classList.toggle('on', parseInt(x.getAttribute('data-star'))<=rating));
+      });
+    });
+
+    function renderChips(){
+      const wrap = overlay.querySelector('#s-exercise-chips');
+      wrap.innerHTML = exercises.map((ex,i)=>`<span class="chip">${escapeHtml(ex)}<button type="button" data-rm="${i}" aria-label="Remove">✕</button></span>`).join('');
+      wrap.querySelectorAll('[data-rm]').forEach(b=> b.addEventListener('click', ()=>{ exercises.splice(parseInt(b.getAttribute('data-rm')),1); renderChips(); }));
+    }
+    const exInput = overlay.querySelector('#s-exercise-input');
+    function addExercise(){
+      const v = exInput.value.trim();
+      if(v){ exercises.push(v); exInput.value=''; renderChips(); }
+    }
+    overlay.querySelector('#s-exercise-add').addEventListener('click', addExercise);
+    exInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); addExercise(); } });
+
+    if(live){
+      const disp = overlay.querySelector('#timer-display');
+      const toggleBtn = overlay.querySelector('#timer-toggle');
+      function fmtTimer(sec){ const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return `${m}:${s}`; }
+      toggleBtn.addEventListener('click', ()=>{
+        timerRunning = !timerRunning;
+        toggleBtn.textContent = timerRunning ? '⏸ Pause' : '▶ Resume';
+        if(timerRunning){
+          timerInterval = setInterval(()=>{ timerSeconds++; disp.textContent = fmtTimer(timerSeconds); }, 1000);
+        } else {
+          clearInterval(timerInterval);
+        }
+      });
+      overlay.querySelector('#timer-reset').addEventListener('click', ()=>{
+        timerSeconds = 0; disp.textContent='00:00'; timerRunning=false; toggleBtn.textContent='▶ Start'; clearInterval(timerInterval);
+      });
+    }
+
+    overlay.querySelector('#session-form').addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      let dur;
+      if(live){
+        dur = Math.max(1, Math.round(timerSeconds/60));
+        if(timerSeconds < 60){ dur = 1; }
+        if(timerSeconds === 0){
+          showToast('Start the timer before saving, or use Add Session to log manually.', false);
+          return;
+        }
+      } else {
+        const inputEl = overlay.querySelector('#s-duration');
+        const fieldWrap = inputEl.closest('.field');
+        dur = parseInt(inputEl.value);
+        if(!dur || dur<1 || dur>600){ fieldWrap.classList.add('invalid'); inputEl.focus(); return; }
+        fieldWrap.classList.remove('invalid');
+      }
+      if(timerInterval) clearInterval(timerInterval);
+      const notes = overlay.querySelector('#s-notes').value.trim();
+      const xp = calcSessionXp(dur, selectedDifficulty, rating, exercises.length);
+      const session = {
+        id: uid(), date: todayStr(), category: selectedCategory, duration: dur,
+        difficulty: selectedDifficulty, exercises: exercises.slice(), rating, notes, xp
+      };
+      state.sessions.push(session);
+      state.meta.totalXp += xp;
+      recomputeStreak();
+      persist('sessions'); persist('meta');
+      closeModal();
+      showToast(`Session saved — +${xp} XP earned!`, true);
+      refreshGoals();
+      checkAchievements();
+      page = 'dashboard';
+      render();
+    });
+
+    renderChips();
+  });
+}
+
+/* ================= REMINDER MODAL ================= */
+function openReminderModal(){
+  const html = `
+    <div class="modal-head"><h3>Add Reminder</h3><button class="modal-close" data-close>✕</button></div>
+    <form id="reminder-form" novalidate>
+      <div class="field">
+        <label>Training Type</label>
+        <select id="r-cat">${CATEGORIES.map(c=>`<option value="${c.key}">${c.icon} ${c.label}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label for="r-date">Date</label>
+        <input type="date" id="r-date" value="${todayStr()}" />
+        <div class="err">Please choose a valid date.</div>
+      </div>
+      <div class="field">
+        <label for="r-time">Time</label>
+        <input type="time" id="r-time" value="17:00" />
+      </div>
+      <div class="field">
+        <label>Repeat</label>
+        <select id="r-repeat">
+          <option value="none">Does not repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Reminder</button>
+    </form>
+  `;
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', closeModal);
+    overlay.querySelector('#reminder-form').addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const dateEl = overlay.querySelector('#r-date');
+      const fieldWrap = dateEl.closest('.field');
+      if(!dateEl.value){ fieldWrap.classList.add('invalid'); return; }
+      fieldWrap.classList.remove('invalid');
+      const reminder = {
+        id: uid(), category: overlay.querySelector('#r-cat').value, date: dateEl.value,
+        time: overlay.querySelector('#r-time').value, repeat: overlay.querySelector('#r-repeat').value
+      };
+      state.reminders.push(reminder);
+      persist('reminders');
+      closeModal();
+      showToast('Reminder added', true);
+      renderPage();
+    });
+  });
+}
+
+/* ================= GOAL MODAL ================= */
+function openGoalModal(){
+  let type = 'total';
+  const html = `
+    <div class="modal-head"><h3>New Goal</h3><button class="modal-close" data-close>✕</button></div>
+    <form id="goal-form" novalidate>
+      <div class="field">
+        <label for="g-title">Goal Title</label>
+        <input type="text" id="g-title" placeholder="e.g. Train 5 days this week" />
+        <div class="err">Give your goal a short title.</div>
+      </div>
+      <div class="field">
+        <label>Goal Type</label>
+        <div class="seg">
+          <button type="button" class="seg-btn sel" data-typebtn="total">Session Count</button>
+          <button type="button" class="seg-btn" data-typebtn="weekly">Weekly Days</button>
+          <button type="button" class="seg-btn" data-typebtn="category_score">Category Score</button>
+        </div>
+      </div>
+      <div class="field" id="g-cat-field">
+        <label>Category</label>
+        <select id="g-cat">
+          <option value="any">Any category</option>
+          ${CATEGORIES.map(c=>`<option value="${c.key}">${c.icon} ${c.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label for="g-target" id="g-target-label">Target (sessions)</label>
+        <input type="number" id="g-target" min="1" max="1000" value="10" />
+        <div class="err">Enter a target value of at least 1.</div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Create Goal</button>
+    </form>
+  `;
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', closeModal);
+    const targetLabel = overlay.querySelector('#g-target-label');
+    const catField = overlay.querySelector('#g-cat-field');
+    overlay.querySelectorAll('[data-typebtn]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        type = b.getAttribute('data-typebtn');
+        overlay.querySelectorAll('[data-typebtn]').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+        if(type==='total'){ targetLabel.textContent='Target (sessions)'; catField.style.display=''; }
+        else if(type==='weekly'){ targetLabel.textContent='Target (days this week)'; catField.style.display='none'; }
+        else { targetLabel.textContent='Target (% score)'; catField.style.display=''; }
+      });
+    });
+    overlay.querySelector('#goal-form').addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const titleEl = overlay.querySelector('#g-title');
+      const targetEl = overlay.querySelector('#g-target');
+      let valid = true;
+      if(!titleEl.value.trim()){ titleEl.closest('.field').classList.add('invalid'); valid=false; } else titleEl.closest('.field').classList.remove('invalid');
+      const targetVal = parseInt(targetEl.value);
+      const maxTarget = type==='category_score' ? 100 : 1000;
+      if(!targetVal || targetVal<1 || targetVal>maxTarget){ targetEl.closest('.field').classList.add('invalid'); valid=false; } else targetEl.closest('.field').classList.remove('invalid');
+      if(!valid) return;
+      const goal = {
+        id: uid(), title: titleEl.value.trim(), type, target: targetVal,
+        category: type==='weekly' ? 'any' : overlay.querySelector('#g-cat').value,
+        createdAt: todayStr(), completed: false
+      };
+      state.goals.push(goal);
+      persist('goals');
+      closeModal();
+      showToast('Goal created', true);
+      page='goals'; render();
+    });
+  });
+}
+
+/* ================= RECORD MODAL ================= */
+function openRecordModal(){
+  const html = `
+    <div class="modal-head"><h3>Add Personal Record</h3><button class="modal-close" data-close>✕</button></div>
+    <form id="record-form" novalidate>
+      <div class="field">
+        <label for="rec-label">Record</label>
+        <input type="text" id="rec-label" list="rec-presets" placeholder="e.g. Longest Shooting Distance" />
+        <datalist id="rec-presets">${RECORD_PRESETS.map(p=>`<option value="${p}">`).join('')}</datalist>
+        <div class="err">Name this record.</div>
+      </div>
+      <div class="field">
+        <label for="rec-value">Value</label>
+        <input type="text" id="rec-value" placeholder="e.g. 32" />
+        <div class="err">Enter a value.</div>
+      </div>
+      <div class="field">
+        <label for="rec-unit">Unit (optional)</label>
+        <input type="text" id="rec-unit" placeholder="e.g. meters, goals, seconds" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Record</button>
+    </form>
+  `;
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', closeModal);
+    overlay.querySelector('#record-form').addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const labelEl = overlay.querySelector('#rec-label');
+      const valueEl = overlay.querySelector('#rec-value');
+      let valid = true;
+      if(!labelEl.value.trim()){ labelEl.closest('.field').classList.add('invalid'); valid=false; } else labelEl.closest('.field').classList.remove('invalid');
+      if(!valueEl.value.trim()){ valueEl.closest('.field').classList.add('invalid'); valid=false; } else valueEl.closest('.field').classList.remove('invalid');
+      if(!valid) return;
+      const record = {id:uid(), label:labelEl.value.trim(), value:valueEl.value.trim(), unit: overlay.querySelector('#rec-unit').value.trim(), date: todayStr()};
+      state.records.push(record);
+      persist('records');
+      closeModal();
+      showToast('Personal record saved', true);
+      renderPage();
+    });
+  });
+}
+
+/* ================= PROFILE EDIT MODAL ================= */
+function openProfileModal(){
+  const p = state.profile;
+  const avatars = ['⚽','🥇','🧤','🏃','🔥','⭐'];
+  let chosenAvatar = p.avatar || '⚽';
+  const html = `
+    <div class="modal-head"><h3>Edit Profile</h3><button class="modal-close" data-close>✕</button></div>
+    <form id="profile-form" novalidate>
+      <div class="field">
+        <label>Avatar</label>
+        <div class="seg">
+          ${avatars.map(a=>`<button type="button" class="seg-btn ${a===chosenAvatar?'sel':''}" data-avatarbtn="${a}" style="font-size:18px;">${a}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <label for="p-name">Player Name</label>
+        <input type="text" id="p-name" value="${escapeHtml(p.name)}" placeholder="Your name" />
+        <div class="err">Enter your name.</div>
+      </div>
+      <div class="field">
+        <label for="p-position">Position</label>
+        <select id="p-position">${POSITIONS.map(pos=>`<option ${pos===p.position?'selected':''}>${pos}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label>Preferred Foot</label>
+        <div class="seg">
+          <button type="button" class="seg-btn ${p.foot==='Left'?'sel':''}" data-footbtn="Left">Left</button>
+          <button type="button" class="seg-btn ${p.foot!=='Left'?'sel':''}" data-footbtn="Right">Right</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+    </form>
+  `;
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', closeModal);
+    let chosenFoot = p.foot || 'Right';
+    overlay.querySelectorAll('[data-avatarbtn]').forEach(b=>{
+      b.addEventListener('click', ()=>{ chosenAvatar=b.getAttribute('data-avatarbtn'); overlay.querySelectorAll('[data-avatarbtn]').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
+    });
+    overlay.querySelectorAll('[data-footbtn]').forEach(b=>{
+      b.addEventListener('click', ()=>{ chosenFoot=b.getAttribute('data-footbtn'); overlay.querySelectorAll('[data-footbtn]').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
+    });
+    overlay.querySelector('#profile-form').addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const nameEl = overlay.querySelector('#p-name');
+      if(!nameEl.value.trim()){ nameEl.closest('.field').classList.add('invalid'); return; }
+      nameEl.closest('.field').classList.remove('invalid');
+      state.profile = {name: nameEl.value.trim(), position: overlay.querySelector('#p-position').value, foot: chosenFoot, avatar: chosenAvatar};
+      persist('profile');
+      closeModal();
+      showToast('Profile updated', true);
+      renderPage();
+    });
+  });
+}
+
+/* ================= DAY DETAIL MODAL (calendar) ================= */
+function openDayModal(dateStr){
+  const daySessions = state.sessions.filter(s=>s.date===dateStr);
+  const isRest = (state.meta.restDays||[]).includes(dateStr);
+  const html = `
+    <div class="modal-head"><h3>${fmtDate(dateStr)}</h3><button class="modal-close" data-close>✕</button></div>
+    ${daySessions.length===0 ? `<p class="text-muted" style="font-size:13.5px; margin-bottom:14px;">No sessions logged on this day.</p>` :
+      daySessions.map(s=>`
+        <div class="list-row">
+          <div class="ic">${catInfo(s.category).icon}</div>
+          <div style="flex:1;"><div style="font-weight:700; font-size:14px;">${catInfo(s.category).label}</div><div class="text-muted" style="font-size:12px;">${s.duration} min · ${s.difficulty} · +${s.xp} XP</div></div>
+        </div>
+      `).join('')
+    }
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn btn-ghost btn-block" id="day-toggle-rest">${isRest ? 'Unmark Rest Day' : 'Mark as Rest Day'}</button>
+    </div>
+  `;
+  openModal(html, (overlay)=>{
+    overlay.querySelector('[data-close]').addEventListener('click', closeModal);
+    overlay.querySelector('#day-toggle-rest').addEventListener('click', ()=>{
+      const set = new Set(state.meta.restDays||[]);
+      if(set.has(dateStr)) set.delete(dateStr); else set.add(dateStr);
+      state.meta.restDays = Array.from(set);
+      persist('meta');
+      closeModal();
+      showToast(set.has(dateStr) ? 'Marked as rest day' : 'Rest day removed', true);
+      renderPage();
+    });
+  });
+}
+
+/* ================= INIT ================= */
+async function init(){
+  const app = document.getElementById('app');
+  app.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:100vh; color:var(--muted); font-family:var(--font-display); font-size:16px;">Loading your training data…</div>`;
+  await loadAll();
+  recomputeStreak();
+  persist('meta');
+  checkAchievements();
+  render();
+}
+init();
+</script>
+</body>
+</html>
